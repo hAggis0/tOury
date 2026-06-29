@@ -17,7 +17,7 @@ class Settings:
     ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
     
     # Database
-    DATABASE_URL = os.getenv("postgresql://postgres:Haggi%242026@db.ofxaogzkefizudratfln.supabase.co:5432/postgres")
+    DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres.ofxaogzkefizudratfln:QyUlQd5aRpOy77PV@aws-1-eu-west-2.pooler.supabase.com:6543/postgres")
     
     # JWT
     JWT_SECRET = os.getenv("JWT_SECRET", "super12345678slow")

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Review, Place
 from app.schemas import ReviewResponse, ReviewCreate, ReviewUpdate
-from app.auth import get_current_user
+from app.auth import get_current_user_id
 from typing import List
 import uuid
 
@@ -71,7 +71,7 @@ def get_user_reviews(
 def create_review(
     review: ReviewCreate,
     db: Session = Depends(get_db),
-    current_user: uuid.UUID = Depends(get_current_user)
+    current_user: uuid.UUID = Depends(get_current_user_id)
 ):
     """Create a new review"""
     
@@ -123,7 +123,7 @@ def update_review(
     review_id: int,
     review_update: ReviewUpdate,
     db: Session = Depends(get_db),
-    current_user: uuid.UUID = Depends(get_current_user)
+    current_user: uuid.UUID = Depends(get_current_user_id)
 ):
     """Update a review (only by the author)"""
     db_review = db.query(Review).filter(Review.id == review_id).first()
@@ -162,7 +162,7 @@ def update_review(
 def delete_review(
     review_id: int,
     db: Session = Depends(get_db),
-    current_user: uuid.UUID = Depends(get_current_user)
+    current_user: uuid.UUID = Depends(get_current_user_id)
 ):
     """Delete a review (only by the author)"""
     db_review = db.query(Review).filter(Review.id == review_id).first()
@@ -201,7 +201,7 @@ def delete_review(
 def mark_review_helpful(
     review_id: int,
     db: Session = Depends(get_db),
-    current_user: uuid.UUID = Depends(get_current_user)
+    current_user: uuid.UUID = Depends(get_current_user_id)
 ):
     """Mark a review as helpful"""
     review = db.query(Review).filter(Review.id == review_id).first()

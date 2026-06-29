@@ -7,13 +7,19 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Profile
 from app.schemas import ProfileResponse, ProfileCreate, ProfileUpdate
-from app.auth import get_current_user
+from app.auth import get_current_user, get_current_user_id
 import uuid
 
 router = APIRouter(
     prefix="/api/profiles",
     tags=["profiles"],
 )
+
+
+@router.get("/me", response_model=ProfileResponse)
+def get_my_profile(current_user: Profile = Depends(get_current_user)):
+    """Get current authenticated user's profile."""
+    return current_user
 
 
 @router.get("/{user_id}", response_model=ProfileResponse)
@@ -48,7 +54,7 @@ def get_profile_by_username(
 def create_profile(
     profile: ProfileCreate,
     db: Session = Depends(get_db),
-    current_user: uuid.UUID = Depends(get_current_user)
+    current_user: uuid.UUID = Depends(get_current_user_id)
 ):
     """Create/complete user profile"""
     
@@ -83,7 +89,7 @@ def create_profile(
 def update_profile(
     profile_update: ProfileUpdate,
     db: Session = Depends(get_db),
-    current_user: uuid.UUID = Depends(get_current_user)
+    current_user: uuid.UUID = Depends(get_current_user_id)
 ):
     """Update current user's profile"""
     db_profile = db.query(Profile).filter(Profile.id == current_user).first()
@@ -114,13 +120,7 @@ def update_profile(
 
 @router.get("/me/profile", response_model=ProfileResponse)
 def get_current_profile(
-    db: Session = Depends(get_db),
-    current_user: uuid.UUID = Depends(get_current_user)
+    current_user: Profile = Depends(get_current_user)
 ):
-    """Get current user's profile"""
-    profile = db.query(Profile).filter(Profile.id == current_user).first()
-    
-    if not profile:
-        raise HTTPException(status_code=404, detail="Profile not found")
-    
-    return profile
+    """Get current user's profile (legacy path)."""
+    return current_user

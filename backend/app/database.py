@@ -9,11 +9,22 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
 from typing import Generator
+from pathlib import Path
+from dotenv import load_dotenv
+from sqlalchemy import text
+from config import settings
+
 
 # Get database URL directly - set it here for now
-DATABASE_URL = "postgresql://postgres:Haggi%242026@db.ofxaogzkefizudratfln.supabase.co:5432/postgres"
 
-print(f"Connecting to database: {DATABASE_URL[:50]}...")
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
+DATABASE_URL = settings.DATABASE_URL
+
+if not DATABASE_URL:
+    raise ValueError("DATABASE_URL not found")
+
+print(DATABASE_URL)
 
 # Create database engine
 engine = create_engine(
@@ -69,8 +80,28 @@ def test_connection():
     """
     try:
         with engine.connect() as connection:
-            connection.execute("SELECT 1")
+            connection.execute(text("SELECT 1"))
             return True
     except Exception as e:
         print(f"Database connection failed: {e}")
         return False
+
+
+def ensure_auth_columns():
+    """Add auth columns to profiles table if they do not exist."""
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS email VARCHAR(255)")
+            )
+            connection.execute(
+                text("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS hashed_password VARCHAR(255)")
+            )
+            connection.execute(
+                text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_email "
+                    "ON profiles (email) WHERE email IS NOT NULL"
+                )
+            )
+    except Exception as e:
+        print(f"Auth column migration note: {e}")

@@ -8,7 +8,7 @@ from datetime import datetime
 from app.database import get_db
 from app.models import Event, Place
 from app.schemas import EventResponse, EventCreate, EventUpdate
-from app.auth import get_current_user
+from app.auth import get_current_user_id
 from typing import List, Optional
 import uuid
 
@@ -74,7 +74,7 @@ def get_event(
 def create_event(
     event: EventCreate,
     db: Session = Depends(get_db),
-    current_user: uuid.UUID = Depends(get_current_user)
+    current_user: uuid.UUID = Depends(get_current_user_id)
 ):
     """Create a new event"""
     
@@ -98,7 +98,7 @@ def update_event(
     event_id: int,
     event_update: EventUpdate,
     db: Session = Depends(get_db),
-    current_user: uuid.UUID = Depends(get_current_user)
+    current_user: uuid.UUID = Depends(get_current_user_id)
 ):
     """Update an event (only by creator)"""
     db_event = db.query(Event).filter(Event.id == event_id).first()
@@ -126,7 +126,7 @@ def update_event(
 def delete_event(
     event_id: int,
     db: Session = Depends(get_db),
-    current_user: uuid.UUID = Depends(get_current_user)
+    current_user: uuid.UUID = Depends(get_current_user_id)
 ):
     """Delete an event (only by creator)"""
     db_event = db.query(Event).filter(Event.id == event_id).first()

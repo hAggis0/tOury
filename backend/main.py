@@ -2,11 +2,12 @@
 tOury Tourism API - Main Application Entry Point
 """
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from config import settings
-from app.database import engine, Base, test_connection
-from app.routes import places, reviews, favorites, categories, events, place_tags, profiles
+from app.database import engine, Base, test_connection, ensure_auth_columns
+from app.routes import places, reviews, favorites, categories, events, place_tags, profiles, auth
 import os
 from dotenv import load_dotenv
 
@@ -14,7 +15,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Create database tables
-#Base.metadata.create_all(bind=engine)
+Base.metadata.create_all(bind=engine)
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -63,6 +64,7 @@ async def health_check():
 
 # ==================== INCLUDE ROUTERS ====================
 
+app.include_router(auth.router)
 app.include_router(places.router)
 app.include_router(reviews.router)
 app.include_router(favorites.router)
@@ -75,12 +77,21 @@ app.include_router(profiles.router)
 # ==================== ERROR HANDLERS ====================
 
 @app.exception_handler(HTTPException)
-async def http_exception_handler(request, exc):
-    """Custom HTTP exception handler"""
-    return {
-        "error": exc.detail,
-        "status_code": exc.status_code
-    }
+async def http_exception_handler(request: Request, exc: HTTPException):
+    """Return JSON error responses for HTTP exceptions."""
+    detail = exc.detail
+    if isinstance(detail, (list, dict)):
+        error = detail
+    else:
+        error = str(detail)
+
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "error": error,
+            "status_code": exc.status_code,
+        },
+    )
 
 
 # ==================== STARTUP & SHUTDOWN ====================
@@ -88,6 +99,7 @@ async def http_exception_handler(request, exc):
 @app.on_event("startup")
 async def startup_event():
     """Run on application startup"""
+    ensure_auth_columns()
     print(f"🚀 {settings.APP_NAME} started")
     print(f"📍 Environment: {settings.ENVIRONMENT}")
     print(f"🗄️  Database: {'Connected' if test_connection() else 'Error'}")

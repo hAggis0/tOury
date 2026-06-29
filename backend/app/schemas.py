@@ -13,6 +13,7 @@ import uuid
 # ===================== PROFILE SCHEMAS =====================
 
 class ProfileBase(BaseModel):
+    email: Optional[str] = None
     username: Optional[str] = None
     full_name: Optional[str] = None
     avatar_url: Optional[str] = None
@@ -275,6 +276,16 @@ class PlaceTagResponse(PlaceTagBase):
 
 
 # ===================== AUTHENTICATION SCHEMAS =====================
+
+class UserSignup(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
 
 class Token(BaseModel):
     access_token: str

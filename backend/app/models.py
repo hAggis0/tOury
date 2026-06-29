@@ -11,12 +11,12 @@ import uuid
 from app.database import Base
 
 
-# ===================== PROFILES =====================
-
 class Profile(Base):
     __tablename__ = "profiles"
     
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    email = Column(String(255), unique=True, nullable=True, index=True)
+    hashed_password = Column(String(255), nullable=True)
     username = Column(String(255), unique=True, nullable=True)
     full_name = Column(String(255), nullable=True)
     avatar_url = Column(String(500), nullable=True)
@@ -26,14 +26,11 @@ class Profile(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Relationships
-    place_media = relationship("PlaceMedia", back_populates="uploaded_by")
+    place_media = relationship("PlaceMedia", back_populates="uploaded_by_user")
     reviews = relationship("Review", back_populates="user")
     favorites = relationship("Favorite", back_populates="user")
-    events = relationship("Event", back_populates="created_by")
+    events = relationship("Event", back_populates="created_by_user")
 
-
-# ===================== CATEGORIES =====================
 
 class Category(Base):
     __tablename__ = "categories"
@@ -44,11 +41,8 @@ class Category(Base):
     description = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     
-    # Relationships
     places = relationship("Place", back_populates="category")
 
-
-# ===================== PLACES =====================
 
 class Place(Base):
     __tablename__ = "places"
@@ -73,23 +67,19 @@ class Place(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Indexes
     __table_args__ = (
         Index('idx_places_category', 'category_id'),
         Index('idx_places_location', 'latitude', 'longitude'),
         Index('idx_places_verified', 'verified'),
     )
     
-    # Relationships
     category = relationship("Category", back_populates="places")
-    place_media = relationship("PlaceMedia", back_populates="place", cascade="all, delete-orphan")
-    reviews = relationship("Review", back_populates="place", cascade="all, delete-orphan")
-    favorites = relationship("Favorite", back_populates="place", cascade="all, delete-orphan")
-    events = relationship("Event", back_populates="place", cascade="all, delete-orphan")
-    place_tags = relationship("PlaceTag", back_populates="place", cascade="all, delete-orphan")
+    place_media = relationship("PlaceMedia", back_populates="place")
+    reviews = relationship("Review", back_populates="place")
+    favorites = relationship("Favorite", back_populates="place")
+    events = relationship("Event", back_populates="place")
+    place_tags = relationship("PlaceTag", back_populates="place")
 
-
-# ===================== PLACE_MEDIA =====================
 
 class PlaceMedia(Base):
     __tablename__ = "place_media"
@@ -103,19 +93,15 @@ class PlaceMedia(Base):
     ai_enhanced = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     
-    # Constraints
     __table_args__ = (
         CheckConstraint("media_type IN ('image', 'video')", name='check_media_type'),
         Index('idx_place_media_place', 'place_id'),
         Index('idx_place_media_uploaded_by', 'uploaded_by'),
     )
     
-    # Relationships
     place = relationship("Place", back_populates="place_media")
     uploaded_by_user = relationship("Profile", back_populates="place_media")
 
-
-# ===================== REVIEWS =====================
 
 class Review(Base):
     __tablename__ = "reviews"
@@ -129,19 +115,15 @@ class Review(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Constraints & Indexes
     __table_args__ = (
         CheckConstraint("rating >= 1 AND rating <= 5", name='check_rating_range'),
         Index('idx_reviews_place', 'place_id'),
         Index('idx_reviews_user', 'user_id'),
     )
     
-    # Relationships
     place = relationship("Place", back_populates="reviews")
     user = relationship("Profile", back_populates="reviews")
 
-
-# ===================== FAVORITES =====================
 
 class Favorite(Base):
     __tablename__ = "favorites"
@@ -151,19 +133,15 @@ class Favorite(Base):
     place_id = Column(Integer, ForeignKey("places.id", ondelete="CASCADE"), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     
-    # Constraints & Indexes
     __table_args__ = (
         UniqueConstraint('user_id', 'place_id', name='unique_user_place'),
         Index('idx_favorites_user', 'user_id'),
         Index('idx_favorites_place', 'place_id'),
     )
     
-    # Relationships
     user = relationship("Profile", back_populates="favorites")
     place = relationship("Place", back_populates="favorites")
 
-
-# ===================== EVENTS =====================
 
 class Event(Base):
     __tablename__ = "events"
@@ -181,18 +159,14 @@ class Event(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Indexes
     __table_args__ = (
         Index('idx_events_place', 'place_id'),
         Index('idx_events_date', 'event_date'),
     )
     
-    # Relationships
     place = relationship("Place", back_populates="events")
     created_by_user = relationship("Profile", back_populates="events")
 
-
-# ===================== PLACE_TAGS =====================
 
 class PlaceTag(Base):
     __tablename__ = "place_tags"
@@ -202,12 +176,10 @@ class PlaceTag(Base):
     tag = Column(String(100), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     
-    # Constraints & Indexes
     __table_args__ = (
         UniqueConstraint('place_id', 'tag', name='unique_place_tag'),
         Index('idx_place_tags_place', 'place_id'),
         Index('idx_place_tags_tag', 'tag'),
     )
     
-    # Relationships
     place = relationship("Place", back_populates="place_tags")
